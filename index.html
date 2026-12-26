@@ -202,6 +202,8 @@ $("#zoom2").onclick=()=>preview();$("#vpdf").onclick=dlPdf;$("#vpng").onclick=dl
 $("#vx").onclick=()=>{$("#pv").classList.add("hide");shown=null};
 const reset=()=>{D={};P=[];put("opr_draf",D);fill();list()};
 $("#bclr").onclick=()=>ask("Padam semua teks, gambar dan tarikh? Logo, cop, tandatangan dan tahun dikekalkan.",()=>{reset();go("1")});
+async function sync(){if(!A.gas)return false;try{const j=await api({action:"settings"});if(!("settings" in j))return false;if(j.settings){Object.assign(A,j.settings);put("opr_admin",A);$("#hlogo").src=A.logo||LOGO;if(!$("#bina").classList.contains("hide"))render()}return true}catch(x){return false}}
+async function verify(pw){try{const r=await fetch(A.gas,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"login",kataLaluan:pw})}),j=await r.json();if(j.success&&j.v>=4)return true;if(/kata laluan/i.test(j.error||""))return false}catch(x){}return pw===A.pw}
 async function upload(body){if(!A.gas)throw new Error("URL Google Apps Script belum diisi dalam Tetapan Admin.");
 const stop=new AbortController,t=setTimeout(()=>stop.abort(),90000);
 try{const r=await fetch(A.gas,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body),signal:stop.signal});const s=(await r.text()).trim();let j=null;try{j=JSON.parse(s)}catch(e){}
@@ -209,7 +211,7 @@ if(!r.ok||s.startsWith("<")||(j?j.success===false||j.ok===false||j.error||/error
 finally{clearTimeout(t)}}
 $("#send").onclick=async e=>{const b=e.target;if(!(D.tajuk||"").trim())return say("Sila isi Tajuk Program dahulu.");b.disabled=true;b.textContent="Menghantar...";
 const done=(title,msg)=>{$("#dtitle").textContent=title;$("#dmsg").textContent=msg;$("#done").classList.remove("hide")};
-try{const c=await page(),s=document.createElement("canvas");s.width=992;s.height=1403;s.getContext("2d").drawImage(c,0,0,992,1403);
+try{await sync();const c=await page(),s=document.createElement("canvas");s.width=992;s.height=1403;s.getContext("2d").drawImage(c,0,0,992,1403);
 D._id=D._id||Date.now();put("opr_draf",D);const rec={v:1,id:D._id,status:"siap",sent:false,tahun:A.year,templat:A.tpl[A.year],data:{...D},img:s.toDataURL("image/jpeg",.8)};
 const keep=()=>keepRec(rec);
 keep();let res;
@@ -256,7 +258,7 @@ else{const j=await api({action:"pdf",id:r.id});save("data:application/pdf;base64
 catch(x){say("Gagal memuatkan laporan. Semak sambungan internet.")}};
 async function openRec(r){if((D.tajuk||P.length)&&String(D._id)!==String(r.id))return ask("Borang semasa akan diganti dengan laporan ini. Teruskan?",()=>edit(r).catch(()=>say("Laporan gagal dimuatkan.")),"Ya, ganti");return edit(r)}
 function askPw(r){const box=$("#pwd"),inp=$("#dpw"),ok=$("#dok"),close=()=>box.classList.add("hide"),err=m=>$("#derr").textContent=m;inp.value="";err("");box.classList.remove("hide");inp.focus();
-const run=async()=>{if(ok.disabled)return;if(inp.value!==A.pw){inp.value="";return err("Kata laluan admin salah. Hanya Admin dibenarkan memadam laporan.")}ok.disabled=true;err("Memadam...");
+const run=async()=>{if(ok.disabled)return;ok.disabled=true;err("Memadam...");if(!await verify(inp.value)){inp.value="";ok.disabled=false;return err("Kata laluan admin salah. Hanya Admin dibenarkan memadam laporan.")}
 try{if(!r.local||r.server)await post({action:"delete",id:String(r.id),kataLaluan:inp.value});put("opr_galeri",get("opr_galeri",[]).filter(x=>String(x.id)!==String(r.id)));close();await gallery();say("Laporan dipadam.")}
 catch(x){err("Gagal dipadam. Pastikan kata laluan sama dengan ADMIN_PW dalam Apps Script dan internet tersambung.")}finally{ok.disabled=false}};
 ok.onclick=run;inp.onkeydown=e=>{if(e.key==="Enter")run()};$("#dno").onclick=close}
@@ -264,7 +266,7 @@ function yearUI(){const box=$("#yrs");box.innerHTML=`<h3>Pengurusan Tab Tahun Ga
 const commit=async list=>{A.years=[...new Set(list)].sort();put("opr_admin",A);yearUI();try{await post({action:"years",years:A.years,kataLaluan:A.pw});$("#ymsg").textContent="Senarai tahun disimpan untuk semua peranti."}catch(x){$("#ymsg").textContent="Disimpan pada peranti ini sahaja. Gagal dihantar ke Apps Script."}};
 $("#addy").onclick=()=>{const y=$("#ny").value.trim();if(!/^\d{4}$/.test(y))return $("#ymsg").textContent="Masukkan tahun 4 angka.";commit([...A.years,y])};
 box.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>commit(A.years.filter(y=>y!==b.dataset.rm)))}
-function admin(){const a=$("#adm");if(!unlocked){a.innerHTML=`<h2>Tetapan Admin</h2><label for="pw">Kata laluan</label><input type="password" id="pw"><div class="row"><button class="p" id="in">Masuk</button></div><p class="note" id="msg" role="alert"></p>`;const t=()=>{if($("#pw").value===A.pw){unlocked=true;admin()}else $("#msg").textContent="Kata laluan salah. Cuba lagi."};$("#in").onclick=t;$("#pw").onkeydown=e=>{if(e.key==="Enter")t()};return}
+function admin(){const a=$("#adm");if(!unlocked){a.innerHTML=`<h2>Tetapan Admin</h2><label for="pw">Kata laluan</label><input type="password" id="pw"><div class="row"><button class="p" id="in">Masuk</button></div><p class="note" id="msg" role="alert"></p>`;const t=async()=>{const pw=$("#pw").value,btn=$("#in");btn.disabled=true;$("#msg").textContent="Menyemak...";if(await verify(pw)){A.pw=pw;put("opr_admin",A);await sync();unlocked=true;admin()}else{$("#msg").textContent="Kata laluan salah. Cuba lagi.";btn.disabled=false}};$("#in").onclick=t;$("#pw").onkeydown=e=>{if(e.key==="Enter")t()};return}
 let logo=A.logo,cop=A.cop;
 a.innerHTML=`<h2>Tetapan Admin</h2><label>Tahun</label><select id="yr">${YEARS.map(y=>`<option>${y}</option>`)}</select><label>Templat rasmi tahun ini</label><select id="tp">${TPL.map((t,i)=>`<option value="${i+1}">Templat ${i+1} (${t})</option>`)}</select>
 <label>Nama Sekolah</label><input id="nm"><label>Logo Sekolah</label><img id="lp" height="70" alt="Logo"><input type="file" id="lf" accept="image/*"><div class="row"><button id="lr">Guna logo asal</button></div>
@@ -276,8 +278,15 @@ $("#nm").value=A.nama;$("#gb").value=A.gb;$("#gj").value=A.gbj;$("#dr").value=A.
 $("#lf").onchange=async e=>{logo=shrink(await read(e.target.files[0]),400,"image/png");show()};
 $("#cf").onchange=async e=>{cop=shrink(await read(e.target.files[0]),600,"image/png");show()};
 $("#lr").onclick=()=>{logo="";$("#lf").value="";show()};$("#cr").onclick=()=>{cop="";$("#cf").value="";show()};
-$("#sv").onclick=()=>{const d=$("#dr").value.trim();if(!d.startsWith("https://"))return $("#msg").textContent="Pautan Drive mesti bermula dengan https://";const g=$("#gas").value.trim();if(g&&!g.startsWith("https://script.google.com/"))return $("#msg").textContent="URL Apps Script mesti bermula dengan https://script.google.com/";const y=+$("#yr").value,N={...A,gas:g,year:y,tpl:{...A.tpl,[y]:+$("#tp").value},nama:$("#nm").value.trim()||"SK Undang Jelebu",logo,cop,gb:$("#gb").value,gbj:$("#gj").value,drive:d,pw:$("#np").value||A.pw};if(put("opr_admin",N)){A=N;$("#hlogo").src=A.logo||LOGO;$("#msg").textContent="Tetapan disimpan."}else $("#msg").textContent="Gagal disimpan. Gunakan imej yang lebih kecil."};
+$("#sv").onclick=async()=>{const msg=m=>$("#msg").textContent=m,d=$("#dr").value.trim(),gs=$("#gas").value.trim(),btn=$("#sv");
+if(!d.startsWith("https://"))return msg("Pautan Drive mesti bermula dengan https://");if(gs&&!gs.startsWith("https://script.google.com/"))return msg("URL Apps Script mesti bermula dengan https://script.google.com/");
+const y=+$("#yr").value,np=$("#np").value,N={...A,gas:gs,year:y,tpl:{...A.tpl,[y]:+$("#tp").value},nama:$("#nm").value.trim()||"SK Undang Jelebu",logo,cop,gb:$("#gb").value,gbj:$("#gj").value,drive:d};
+btn.disabled=true;msg("Menyimpan ke Google Drive...");const old=A.gas;A.gas=gs;
+try{const res=await upload({action:"settings",kataLaluan:A.pw,kataLaluanBaharu:np,settings:{year:N.year,tpl:N.tpl,logo:N.logo,nama:N.nama,cop:N.cop,gb:N.gb,gbj:N.gbj,drive:N.drive}});if(!res||!(res.v>=4))throw 0;A=N;if(np)A.pw=np;put("opr_admin",A);$("#hlogo").src=A.logo||LOGO;msg("Tetapan disimpan ke Google Drive untuk semua peranti.")}
+catch(x){A.gas=old;put("opr_admin",{...A,gas:gs});A.gas=gs;msg("BELUM disimpan ke Google Drive. Semak internet, kata laluan dan deployment Code.gs baharu, kemudian tekan Simpan semula.")}
+finally{btn.disabled=false}};
 $("#out").onclick=()=>{unlocked=false;go("1")}}
 $("#hlogo").src=A.logo||LOGO;Promise.all(get("opr_gambar",[]).map(async o=>make({...o,img:await img(o.src)}))).then(a=>{P=a;list()});
 go("h");
+sync();addEventListener("visibilitychange",()=>{if(!document.hidden&&!unlocked)sync()});
 </script></body></html>

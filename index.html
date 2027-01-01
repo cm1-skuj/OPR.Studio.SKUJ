@@ -81,6 +81,10 @@ button.p,#baru{background:#D4A017;border-color:#D4A017;color:#2b1a05}button:disa
 .a2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}.a3{display:grid;grid-template-columns:200px minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:8px}#map div{display:flex;justify-content:space-between;padding:5px 8px;border-bottom:1px solid var(--line)}#map .on{background:#f6e7c1;font-weight:700}.big{display:flex;flex-direction:column;align-items:center;gap:8px}#big{width:100%;max-width:300px;border:1px solid var(--line)}#th{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}#th button{padding:4px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px}#th img{width:100%}details{margin-top:14px}summary{cursor:pointer;font-weight:700}
 @media(max-width:899px){.dg,.a1,.a2,.a3{grid-template-columns:1fr}#rec{grid-template-columns:repeat(2,minmax(0,1fr))}#toast{bottom:12px}}
 header{background:#6B1D2B;color:#fff;align-items:center;border-bottom:3px solid #D4A017}header h1,header .sk{color:#fff}
+main.blur{filter:blur(6px);pointer-events:none;user-select:none}#um{position:fixed;inset:0;z-index:7;background:#2b101440;display:flex;overflow-y:auto;padding:16px}#um .card{position:relative;margin:auto;width:min(852px,100%);padding:24px}#um p{margin:4px 0 16px;color:#5c4b4b}#ux{position:absolute;top:12px;right:12px;border:0;font-size:24px;line-height:1;padding:6px 12px}
+#ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}#ul button{display:flex;align-items:center;gap:12px;text-align:left;min-height:96px;padding:12px}#ul button.on{background:#f6e7c1;color:inherit}#ul span{flex:none;width:38px;height:38px;border-radius:8px;display:grid;place-items:center}#ul svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.uf{text-align:right;margin-top:24px}
+@media(max-width:700px){#ul{grid-template-columns:1fr 1fr;gap:8px}#ul button{min-height:70px;gap:8px;padding:8px;font-size:13px}}
+#donut .ring{width:110px;height:110px;margin:8px auto}#donut .ring span{width:68px;height:68px;font-size:22px}.lg{list-style:none;padding:0;font-size:12px}.lg li{display:flex;align-items:center;gap:6px;line-height:1.6}.lg i{flex:none;margin:0!important}.lg b{margin-left:auto}#donut p{margin-top:4px}
 </style></head><body>
 <header><img id="hlogo" alt="Logo sekolah"><div><h1>OPR STUDIO SKUJ</h1><b class="sk">SK Undang Jelebu</b></div></header>
 <nav id="tn"><button data-s="h">Dashboard</button><button data-s="b">Bina OPR</button><button data-s="g">Galeri OPR</button><button data-s="adm">Tetapan Admin</button></nav>
@@ -98,6 +102,7 @@ header{background:#6B1D2B;color:#fff;align-items:center;border-bottom:3px solid 
 <div id="cf2" class="ov hide" role="dialog"><div class="card"><p id="cfm"></p><div class="row"><button class="p" id="cfy">Ya, padam</button><button id="cfn">Batal</button></div></div></div>
 <div id="done" class="ov hide" role="dialog"><div class="card"><h2 id="dtitle"></h2><p id="dmsg"></p><div class="row"><button id="dx">Tutup</button></div></div></div>
 <div id="pwd" class="ov hide" role="dialog"><div class="card"><h2>Padam laporan</h2><label for="dpw">Kata Laluan Admin</label><input type="password" id="dpw" autocomplete="off"><p class="full" id="derr" role="alert"></p><div class="row"><button class="p" id="dok">Padam</button><button id="dno">Batal</button></div></div></div>
+<div id="um" class="hide" role="dialog" aria-modal="true" aria-labelledby="uh"><div class="card"><button id="ux" aria-label="Tutup">×</button><h2 id="uh">Pilih Unit OPR</h2><p>Sila pilih unit terlebih dahulu sebelum mengisi borang OPR.</p><div id="ul"></div><div class="uf"><button id="ubatal">Batal</button></div></div></div>
 <div id="toast" class="hide" role="status"></div>
 <footer>© SK Undang Jelebu | OPR Studio</footer>
 <script>
@@ -109,25 +114,34 @@ let A=Object.assign({pw:"gpm123",year:2027,tpl:{2027:1,2028:2,2029:3,2030:4,2031
 let D=get("opr_draf",{}),P=[],unlocked=false;
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const F=[["tajuk","Tajuk Program","",100],["anjuran","Anjuran","",70],["tarikh","Tarikh","date"],["masa1","Masa Mula"],["masa2","Masa Tamat"],["tempat","Tempat","",50],["objektif","Objektif Ringkas",1,1200],["kekuatan","Kekuatan",1,600],["kelemahan","Kelemahan",1,600],["baik","Penambahbaikan",1,600],["guru","Nama Guru (Disediakan oleh)","",50],["jawatan","Jawatan","",50]];
-const UL=["Tahniah dan syabas atas kejayaan pelaksanaan program ini. Semoga memberi manfaat kepada semua warga sekolah.","Program berjalan lancar dan mencapai objektif yang ditetapkan. Teruskan usaha cemerlang.","Pelaksanaan yang baik. Cadangan penambahbaikan boleh dipertimbangkan untuk program akan datang."];
+const UL=["Tahniah dan syabas atas kejayaan pelaksanaan program ini. Semoga memberi manfaat kepada semua warga sekolah.","Program berjalan lancar dan mencapai objektif yang ditetapkan. Teruskan usaha cemerlang.","Pelaksanaan yang baik. Cadangan penambahbaikan boleh dipertimbangkan untuk program akan datang.","Tahniah","Syabas","Teruskan Usaha","Semoga Lebih Cemerlang"];
 const REQ=["tajuk","anjuran","tarikh","masa1","masa2","tempat","objektif","guru","jawatan"];
 const field=([k,l,t,m])=>`<div><label for="${k}">${l}${REQ.includes(k)?` <i class="rq">*</i>`:""}</label>${t===1?`<textarea id="${k}" maxlength="${m}"></textarea>`:`<input id="${k}" type="${t||"text"}"${m?` maxlength="${m}"`:""}>`}${m?`<small id="c_${k}"></small>`:""}<small id="n_${k}" class="full" role="status"></small></div>`;
-$("#s1").innerHTML=field(F[0])+`<div class="two">${F.slice(1,6).map(field).join("")}</div>`+F.slice(6).map(field).join("")+`<label for="ulasan">Ulasan Guru Besar</label><select id="ulasan">${UL.map((u,i)=>`<option value="${i}">${u}</option>`).join("")}</select>`;
+$("#s1").innerHTML=field(F[0])+`<div class="two">${F.slice(1,6).map(field).join("")}</div>`+F.slice(6).map(field).join("")+`<label for="ulasan">Ulasan Guru Besar</label><select id="ulasan"><option value="">- Sila Pilih -</option>${UL.map((u,i)=>`<option value="${i}">${u}</option>`).join("")}</select>`;
 const BOX_K=["objektif","kekuatan","kelemahan","baik","anjuran"];
 const count=()=>valid()||F.forEach(([k,,,m])=>{if(m)$("#c_"+k).textContent=BOX_K.includes(k)?"":$("#"+k).value.length+"/"+m+" aksara";if(0)$("#c_"+k).textContent=$("#"+k).value.length+"/"+m+" aksara"});
-const fill=()=>{if(!D.masa1&&D.masa){const t=D.masa.match(/\d\d\.\d\d/g)||[];D.masa1=t[0]||"";D.masa2=t[1]||""}[...F.map(f=>f[0]),"ulasan"].forEach(k=>$("#"+k).value=D[k]??(k==="ulasan"?"0":""));$$(".full").forEach(n=>n.textContent="");count()};fill();
+const fill=()=>{if(!D.masa1&&D.masa){const t=D.masa.match(/\d\d\.\d\d/g)||[];D.masa1=t[0]||"";D.masa2=t[1]||""}[...F.map(f=>f[0]),"ulasan"].forEach(k=>$("#"+k).value=D[k]??"");$$(".full").forEach(n=>n.textContent="");count()};fill();
 const BOX={objektif:"obj",kekuatan:"k",kelemahan:"l",baik:"p",anjuran:"anjur"},mc=document.createElement("canvas").getContext("2d");
 const fits=(k,v)=>{const[,,w,h]=L[tid()][BOX[k]];return wrap(mc,v.trim(),w,MIN,false).length*MIN*1.18<=h};
 $("#s1").oninput=e=>{const el=e.target,k=el.id;if(BOX[k]){const old=D[k]||"";let v=el.value,full=false;if(v.length>=old.length&&!fits(k,v)){full=true;if(e.inputType==="insertFromPaste"){while(v&&!fits(k,v))v=v.slice(0,-1);el.value=v}else{const at=Math.max(0,el.selectionStart-(v.length-old.length));el.value=old;el.setSelectionRange(at,at)}}if(full)$("#n_"+k).textContent="Had ruang kotak telah dicapai.";else if(v.length<old.length)$("#n_"+k).textContent=""}render();D[e.target.id]=e.target.value;if(!put("opr_draf",D))say("Draf gagal disimpan: storan pelayar penuh.");count()};
 function valid(){const bad=["tajuk","anjuran","tarikh","masa1","masa2","tempat","objektif","guru","jawatan"].some(k=>!String(D[k]||"").trim())||!P.length;$("#send").disabled=bad;$("#need").classList.toggle("hide",!bad)}
-function go(s){if(s=="1"||s=="2")s="b";for(const[k,id]of[["h","#sh"],["b","#bina"],["g","#sg"],["adm","#adm"]])$(id).classList.toggle("hide",s!==k);$$("nav button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));$("#live").classList.toggle("hide",s!=="b");$("main").classList.toggle("split",s==="b");if(s==="b")render();if(s==="h")dash();if(s==="adm")admin();if(s==="g")gallery();scrollTo(0,0)}
+const UNITS=["Pengurusan / Pentadbiran","Unit Kurikulum","Unit Kokurikulum","Unit Hal Ehwal Murid","Prasekolah","Pendidikan Khas","Kelab Guru"];
+const UI=[["#6B1D2B","M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"],["#c89512","M6 3h12v18H6zM9 8h6M9 12h6"],["#d9486b","M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 2 4 4 4m8-4h4c0 3-2 4-4 4M12 13v5m-4 2h8"],["#12906f","M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-6 9c0-4 2-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6m2 3c2 1 3 3 3 6"],["#e8801c","M12 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM4 8l5 3v10m11-13-5 3v10m-6-5h6"],["#8b35b5","M12 20s-8-5-8-11a4 4 0 0 1 8-2 4 4 0 0 1 8 2c0 6-8 11-8 11z"],["#1f6fb2","M4 9h13v5a6 6 0 0 1-12 0zm13 1h2a2 2 0 0 1 0 5h-2M8 3v3m4-3v3M4 21h13"]];
+function um(on){$("#um").classList.toggle("hide",!on);const m=$("main");m.classList.toggle("blur",on);m.inert=on;if(on){$("#ul").innerHTML=UNITS.map((u,i)=>`<button data-u="${i}" class="${D.unit===u?"on":""}"><span style="background:${UI[i][0]}"><svg viewBox="0 0 24 24"><path d="${UI[i][1]}"/></svg></span>${u}</button>`).join("");$("#ul button").focus()}}
+$("#ul").onclick=e=>{const b=e.target.closest("[data-u]");if(!b)return;D.unit=UNITS[b.dataset.u];put("opr_draf",D);um(false)};
+$("#ux").onclick=$("#ubatal").onclick=()=>go("h");
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#um").classList.contains("hide"))go("h")});
+function go(s){if(s=="1"||s=="2")s="b";for(const[k,id]of[["h","#sh"],["b","#bina"],["g","#sg"],["adm","#adm"]])$(id).classList.toggle("hide",s!==k);$$("nav button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));$("#live").classList.toggle("hide",s!=="b");$("main").classList.toggle("split",s==="b");if(s==="b")render();if(s==="h")dash();if(s==="adm")admin();if(s==="g")gallery();scrollTo(0,0);um((s==="b"||s==="1")&&!D.unit)}
 let STAT=null;
 async function dash(){$("#hmsg").textContent="Memuatkan data dari Galeri OPR...";if(!STAT)drawDash();try{const j=await api({action:"list"});STAT=merge(j.list);if(j.years){A.years=j.years;put("opr_admin",A)}$("#hmsg").textContent=""}catch(x){STAT=null;$("#hmsg").textContent="Data pusat tidak dapat dibaca. Butiran: "+x.message}drawDash()}
-function drawDash(){const every=STAT||local(),all=(STAT||[]).filter(r=>st(r)==="siap"),year=String(A.year),years=[...new Set([...A.years,year,...every.map(r=>String(r.tahun))])].sort(),sel=$("#hy"),pick=years.includes(sel.value)?sel.value:year;
-sel.innerHTML=years.map(y=>`<option value="${esc(y)}"${y===pick?" selected":""}>Tahun ${esc(y)}</option>`).join("");
+function drawDash(){const every=STAT||local(),all=(STAT||[]).filter(r=>st(r)==="siap"),year=String(A.year),years=[...new Set([...A.years,year,...every.map(r=>String(r.tahun))])].sort(),sel=$("#hy"),pick=sel.options.length?sel.value:year;
+sel.innerHTML=[["","Semua Tahun"],...years.map(y=>[y,"Tahun "+y])].map(([v,l])=>`<option value="${esc(v)}"${v===pick?" selected":""}>${esc(l)}</option>`).join("");
 $("#stats").innerHTML=[["Jumlah OPR",STAT?all.length:"–"],[`OPR Tahun Semasa (${year})`,STAT?all.filter(r=>String(r.tahun)===year).length:"–"]].map(([l,v])=>`<div><small>${l}</small><b>${v}</b></div>`).join("");
-const m=every.filter(r=>String(r.tahun)===pick),s=m.filter(r=>st(r)==="siap").length,d=m.length-s,p=m.length?s/m.length*100:0;
-$("#donut").innerHTML=`<div class="ring" style="background:${m.length?`conic-gradient(#6B1D2B 0 ${p}%,#D4A017 ${p}% 100%)`:"#e8c4c4"}"><span>${m.length}</span></div><p><i style="background:#6B1D2B"></i>Siap (${s}) <i style="background:#D4A017"></i>Draf (${d})</p>`;
+const m=every.filter(r=>!pick||String(r.tahun)===pick),col=["#6B1D2B","#D4A017","#c97b84","#a23b4a","#e8c468","#8a6d1a","#e8c4c4","#a8a29e"];
+const rows=[...UNITS,"Belum dikelaskan"].map((u,i)=>[u,m.filter(r=>i<7?r.unit===u:!UNITS.includes(r.unit)).length,col[i]]).filter((r,i)=>i<7||r[1]);
+let at=0;const seg=rows.filter(r=>r[1]).map(r=>{const a=at;at+=r[1]/m.length*100;return`${r[2]} ${a}% ${at}%`});
+const s=m.filter(r=>st(r)==="siap").length;
+$("#donut").innerHTML=`<div class="ring" style="background:${seg.length?`conic-gradient(${seg})`:"#eee3df"}"><span>${m.length}</span></div><ul class="lg">${rows.map(r=>`<li><i style="background:${r[2]}"></i>${r[0]}<b>${r[1]}</b></li>`).join("")}</ul><p>Siap ${s} · Draf ${m.length-s}</p>${pick?"":`<p>${years.map(y=>`${esc(y)}: <b>${every.filter(r=>String(r.tahun)===y).length}</b>`).join(" · ")}</p>`}`;
 drawRecent(every)}
 function drawRecent(every){const d=every.filter(r=>st(r)==="draf").sort(recent)[0],s=$("#sambung");s.classList.toggle("hide",!d);if(d){s.textContent="Sambung: "+(d.tajuk||"Tanpa tajuk")+" →";s.onclick=()=>openRec(d).catch(()=>say("Laporan gagal dimuatkan."))}
 const top=[...every].sort(recent).slice(0,4);$("#rec").innerHTML=top.map((r,i)=>`<button data-i="${i}"><img src="${/^data:image\//.test(r.thumb)?esc(r.thumb):""}" alt="">${badge(r)}<b>${esc(r.tajuk||"Tanpa tajuk")}</b><small>${tarikh(r.tarikh)||esc(r.tahun)}</small></button>`).join("")||"<p>Belum ada laporan.</p>";
@@ -135,7 +149,7 @@ $("#rec").onclick=async e=>{const el=e.target.closest("[data-i]");if(!el)return;
 $("#baru").onclick=()=>{const fresh=()=>{reset();go("b")};(D.tajuk||P.length)?ask("Borang semasa akan dikosongkan. Pastikan sudah Simpan Draf jika mahu disambung. Teruskan?",fresh,"Ya, bina baharu"):fresh()};
 $("#all").onclick=()=>go("g");
 $("#hy").onchange=drawDash;
-$$("[data-s]").forEach(b=>b.onclick=()=>go(b.dataset.s));
+$$("[data-s]").forEach(b=>b.onclick=()=>{go(b.dataset.s);if(b.dataset.s==="b")um(true)});
 const read=f=>new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=r.result};r.onerror=no;r.readAsDataURL(f)});
 function shrink(i,max,type){const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);return c.toDataURL(type,.85)}
 function draw(c,p){const x=c.getContext("2d"),i=p.img,k=Math.max(c.width/i.width,c.height/i.height)*p.z,w=i.width*k,h=i.height*k,mx=(w-c.width)/2,my=(h-c.height)/2;p.x=Math.max(-mx,Math.min(mx,p.x));p.y=Math.max(-my,Math.min(my,p.y));x.clearRect(0,0,c.width,c.height);x.drawImage(i,-mx+p.x,-my+p.y,w,h)}
@@ -186,7 +200,7 @@ text(c,d,l.tarikh);text(c,v("masa"),l.masa);text(c,v("tempat"),l.tempat);
 const body=[["objektif","obj"],["kekuatan","k"],["kelemahan","l"],["baik","p"]],size=Math.min(...body.map(([k,b])=>v(k)?fitSize(c,v(k),l[b],16):16));
 for(const[k,b]of body)text(c,v(k),l[b],{left:true,size});
 if(t==4)text(c,"ULASAN GURU BESAR",[600,722,230,32],{bold:true,color:"#fff"});
-text(c,UL[D.ulasan||0]+(A.gb?`\n${A.gb}, ${A.gbj}`:""),l.ul);
+text(c,(UL[D.ulasan]||"")+(A.gb?`\n${A.gb}, ${A.gbj}`:""),l.ul);
 const s=l.ph,n=P.length;if(n!=s.length&&(n||t>2)){const x=Math.min(...s.map(r=>r[0]))-12,y=Math.min(...s.map(r=>r[1]))-12;white([x,y,Math.max(...s.map(r=>r[0]+r[2]))+12-x,Math.max(...s.map(r=>r[1]+r[3]))+12-y])}
 for(const[i,r]of cells().entries()){const q=document.createElement("canvas");q.width=1200;q.height=Math.round(1200*r[3]/r[2]);draw(q,{...P[i]});c.drawImage(q,...r)}
 if(A.cop)contain(c,await img(A.cop),l.cop);
@@ -207,7 +221,9 @@ function pdf(cv,name){const out=pdfRaw(cv),u=URL.createObjectURL(new Blob([Uint8
 let shown=null;
 const fromImg=async src=>{const i=await img(src),c=document.createElement("canvas");c.width=i.width;c.height=i.height;c.getContext("2d").drawImage(i,0,0);return c};
 const source=async()=>shown?fromImg(shown.img):page();
-const nameOf=(d,y)=>`${(d.tarikh||"").slice(0,4)||y}_OPR_SKUJ_${safe(d.tajuk)}`;
+const yr=(d,y)=>String((d.tarikh||"").slice(0,4)||y);
+const driveName=d=>d.unit?`${d.unit}: ${(d.tajuk||"Laporan").trim()}`:(d.tajuk||"Laporan").trim();
+const nameOf=d=>driveName(d).replace(/[\\/:*?"<>|]+/g," -");
 const fname=()=>shown?nameOf(shown.data,shown.tahun):nameOf(D,A.year);
 const dlPdf=async()=>pdf(await source(),fname()+".pdf"),dlPng=async()=>save((await source()).toDataURL("image/png"),fname()+".png");
 async function preview(rec){shown=rec||null;$("#pvimg").src=shown?shown.img:(await page()).toDataURL("image/jpeg",.9);$("#vpdf").classList.toggle("hide",!shown);$("#vpng").classList.toggle("hide",!shown);$("#pv").classList.remove("hide")}
@@ -230,17 +246,17 @@ try{await sync();const c=await page(),s=document.createElement("canvas");s.width
 D._id=D._id||Date.now();put("opr_draf",D);const rec={v:1,id:D._id,status:"siap",sent:false,tahun:A.year,templat:A.tpl[A.year],data:{...D},img:s.toDataURL("image/jpeg",.8)};
 const keep=()=>keepRec(rec);
 keep();let res;
-const name=nameOf(D,A.year);say("Menghantar ke Google Drive...");
+const name=driveName(D);say("Menghantar ke Google Drive...");
 const th=document.createElement("canvas");th.width=300;th.height=424;th.getContext("2d").drawImage(c,0,0,300,424);
-try{res=await upload({action:"save",status:"siap",id:String(D._id),tajuk:D.tajuk,tarikh:D.tarikh||"",tahun:name.slice(0,4),namaFail:name+".pdf",formData:{...D},gambar:P.map(p=>({src:p.img.src,z:p.z,x:p.x,y:p.y})),img:rec.img,thumb:th.toDataURL("image/jpeg",.7),pdfBase64:btoa(pdfRaw(c))})}
+try{res=await upload({action:"save",status:"siap",id:String(D._id),tajuk:D.tajuk,tarikh:D.tarikh||"",unit:D.unit,tahun:yr(D,A.year),namaFail:name+".pdf",formData:{...D},gambar:P.map(p=>({src:p.img.src,z:p.z,x:p.x,y:p.y})),img:rec.img,thumb:th.toDataURL("image/jpeg",.7),pdfBase64:btoa(pdfRaw(c))})}
 catch(x){$("#toast").classList.add("hide");return done("Belum dihantar ke Google Drive",`Laporan disimpan dalam Galeri OPR sahaja. Draf dikekalkan, jadi semak sambungan internet dan tekan Hantar semula. (${A.gas?"Ralat sambungan atau Web App":"URL Web App belum diisi"})`)}
-rec.sent=true;if(res&&res.v>=2)put("opr_galeri",get("opr_galeri",[]).filter(r=>r.id!==rec.id));else keep();reset();go("1");$("#toast").classList.add("hide");done("Berjaya dihantar ke Galeri OPR & Google Drive!","")}
+rec.sent=true;if(res&&res.v>=2)put("opr_galeri",get("opr_galeri",[]).filter(r=>r.id!==rec.id));else keep();reset();go("1");$("#toast").classList.add("hide");done("Berjaya dihantar ke Galeri OPR & Google Drive!",res&&res.v>=5?"":"Code.gs belum dikemas kini, jadi PDF tidak diasingkan mengikut folder unit.")}
 catch(x){done("Tidak dihantar","Laporan gagal dijana. Sila cuba lagi.")}finally{b.disabled=false;b.textContent="Hantar";valid()}};
 function keepRec(rec){const rest=get("opr_galeri",[]).filter(r=>r.id!==rec.id),g=P.map(p=>({src:p.img.src,z:p.z,x:p.x,y:p.y}));return put("opr_galeri",[{...rec,gambar:g},...rest])||put("opr_galeri",[rec,...rest])}
 $("#draft").onclick=async e=>{const b=e.target;if(!(D.tajuk||"").trim()&&!P.length)return say("Borang masih kosong.");b.disabled=$("#send").disabled=true;b.textContent="Menyimpan...";
 try{D._id=D._id||Date.now();put("opr_draf",D);const c=await page(.4),mk=(w,h)=>{const s=document.createElement("canvas");s.width=w;s.height=h;s.getContext("2d").drawImage(c,0,0,w,h);return s.toDataURL("image/jpeg",.75)};
-const tahun=nameOf(D,A.year).slice(0,4),rec={v:1,id:D._id,status:"draf",sent:false,tahun,templat:A.tpl[A.year],data:{...D},img:mk(992,1403)};const saved=keepRec(rec);
-try{const res=await upload({action:"save",status:"draf",id:String(D._id),tajuk:D.tajuk||"",tarikh:D.tarikh||"",tahun,formData:{...D},gambar:P.map(p=>({src:p.img.src,z:p.z,x:p.x,y:p.y})),img:rec.img,thumb:mk(300,424)});if(!res||!(res.v>=3))throw 0;put("opr_galeri",get("opr_galeri",[]).filter(r=>r.id!==rec.id));say("Draf disimpan dalam Galeri OPR.")}
+const tahun=yr(D,A.year),rec={v:1,id:D._id,status:"draf",sent:false,tahun,templat:A.tpl[A.year],data:{...D},img:mk(992,1403)};const saved=keepRec(rec);
+try{const res=await upload({action:"save",status:"draf",unit:D.unit,id:String(D._id),tajuk:D.tajuk||"",tarikh:D.tarikh||"",tahun,formData:{...D},gambar:P.map(p=>({src:p.img.src,z:p.z,x:p.x,y:p.y})),img:rec.img,thumb:mk(300,424)});if(!res||!(res.v>=3))throw 0;put("opr_galeri",get("opr_galeri",[]).filter(r=>r.id!==rec.id));say("Draf disimpan dalam Galeri OPR.")}
 catch(x){say(saved?"Draf disimpan pada peranti ini sahaja. Semak internet dan deployment Code.gs baharu.":"Draf gagal disimpan ke Galeri. Borang dikekalkan.")}}
 finally{b.disabled=$("#send").disabled=false;b.textContent="Simpan Draf";valid()}};
 $("#dx").onclick=()=>$("#done").classList.add("hide");
@@ -251,7 +267,7 @@ if(!j.success)throw new Error(j.error||"success: false");if(q.action==="list"&&!
 const post=body=>upload(body);
 const yearOf=r=>String((r.data.tarikh||"").slice(0,4)||r.tahun);
 let ALL=[],TAB="";
-const local=()=>[].concat(get("opr_galeri",[])).filter(r=>r&&r.data).map(r=>({id:String(r.id),tajuk:r.data.tajuk,tarikh:r.data.tarikh,tahun:yearOf(r),thumb:r.img,status:r.status||"siap",dikemas:+r.id,local:r}));
+const local=()=>[].concat(get("opr_galeri",[])).filter(r=>r&&r.data).map(r=>({id:String(r.id),tajuk:r.data.tajuk,tarikh:r.data.tarikh,tahun:yearOf(r),thumb:r.img,unit:r.data.unit,status:r.status||"siap",dikemas:+r.id,local:r}));
 function merge(list){const L=local(),pend=new Set(L.filter(r=>r.local.sent===false).map(r=>r.id)),ids=new Set(list.map(r=>String(r.id)));return[...list.filter(r=>!pend.has(String(r.id))),...L.filter(r=>pend.has(r.id)||!ids.has(r.id)).map(r=>({...r,server:ids.has(r.id)}))]}
 const st=r=>r.status==="draf"?"draf":"siap",recent=(a,b)=>(b.dikemas||0)-(a.dikemas||0);
 const badge=r=>`<span class="bd ${st(r)}">${st(r)==="draf"?"Draf":"Siap"}</span>`;
@@ -272,7 +288,7 @@ try{if(k==="x")return askPw(r);
 if(k==="e")return await openRec(r);
 say("Memuatkan...");if(k==="v"){const f=await full(r);preview({img:f.img,data:f.formData||f.data,tahun:r.tahun})}
 else if(r.local||st(r)==="draf"){const f=await full(r);shown={img:f.img,data:f.formData||f.data,tahun:r.tahun};await dlPdf();shown=null}
-else{const j=await api({action:"pdf",id:r.id});save("data:application/pdf;base64,"+j.pdfBase64,nameOf({tarikh:r.tarikh,tajuk:r.tajuk},r.tahun)+".pdf")}}
+else{const j=await api({action:"pdf",id:r.id});save("data:application/pdf;base64,"+j.pdfBase64,nameOf(r)+".pdf")}}
 catch(x){say("Gagal memuatkan laporan. Semak sambungan internet.")}};
 async function openRec(r){if((D.tajuk||P.length)&&String(D._id)!==String(r.id))return ask("Borang semasa akan diganti dengan laporan ini. Teruskan?",()=>edit(r).catch(()=>say("Laporan gagal dimuatkan.")),"Ya, ganti");return edit(r)}
 function askPw(r){const box=$("#pwd"),inp=$("#dpw"),ok=$("#dok"),close=()=>box.classList.add("hide"),err=m=>$("#derr").textContent=m;inp.value="";err("");box.classList.remove("hide");inp.focus();
